@@ -1,0 +1,6 @@
+{
+  "name": "B.Sc SSDM Science Faculty Portal",
+  "description": "Comprehensive responsive web portal for Shri Sant Damaji Mahavidyalaya B.Sc students with study materials catalog, Damaji Doubt Solver 2.O AI assistant, and student administration.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
