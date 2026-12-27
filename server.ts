@@ -5,15 +5,28 @@ import { fileURLToPath } from 'url';
 
 import fs from 'fs';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const getBaseDir = (): string => {
+  try {
+    if (typeof __dirname === 'string' && __dirname) {
+      return __dirname;
+    }
+  } catch {}
+  try {
+    if (typeof import.meta !== 'undefined' && import.meta?.url) {
+      return path.dirname(fileURLToPath(import.meta.url));
+    }
+  } catch {}
+  return process.cwd();
+};
+
+const BASE_DIR = getBaseDir();
 
 const IS_VERCEL = Boolean(process.env.VERCEL);
 const PORT = parseInt(process.env.PORT || '3000', 10);
 const app = express();
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
-app.use('/uploads', express.static(path.join(__dirname, 'public/uploads')));
+app.use('/uploads', express.static(path.join(BASE_DIR, 'public/uploads')));
 
 // Google Apps Script Web App Deployment URL (Updated with 8-column single device & session mode engine)
 const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzAyvJsOgIghTk20xWYmTTYqEyQQZlumKVoqGV8tmhROvj925ZONiRYBOY3YlSZGybl/exec";
@@ -28,7 +41,7 @@ interface ActiveSession {
   expiresAt: number;
 }
 
-const BUNDLED_SESSIONS_FILE = path.join(__dirname, 'sessions_store.json');
+const BUNDLED_SESSIONS_FILE = path.join(BASE_DIR, 'sessions_store.json');
 const SESSIONS_FILE = IS_VERCEL ? '/tmp/sessions_store.json' : BUNDLED_SESSIONS_FILE;
 let activeSessions: Record<string, ActiveSession> = {};
 
@@ -60,7 +73,7 @@ function saveSessionsToDisk() {
 }
 
 // Persistent Custom Documents Store (Admin Study Material Uploads)
-const BUNDLED_DOCUMENTS_FILE = path.join(__dirname, 'custom_documents.json');
+const BUNDLED_DOCUMENTS_FILE = path.join(BASE_DIR, 'custom_documents.json');
 const DOCUMENTS_FILE = IS_VERCEL ? '/tmp/custom_documents.json' : BUNDLED_DOCUMENTS_FILE;
 let customDocuments: any[] = loadJsonFile<any[]>(DOCUMENTS_FILE, BUNDLED_DOCUMENTS_FILE, []);
 
@@ -954,6 +967,16 @@ app.post('/api/session/reset', async (req, res) => {
   res.json({ status: 'success', message: 'Session lock cleared' });
 });
 
+// Global API error handler so unexpected errors return clean JSON instead of plain HTML
+app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  console.error('Unhandled Express error:', err);
+  if (res.headersSent) return;
+  res.status(500).json({
+    status: 'error',
+    message: err?.message || 'Internal server error',
+  });
+});
+
 async function startServer() {
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
@@ -963,7 +986,7 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.join(__dirname, 'dist');
+    const distPath = path.join(BASE_DIR, 'dist');
     app.use(express.static(distPath));
     app.get('*', (_req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));
