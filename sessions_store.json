@@ -1,12 +1,4 @@
 {
-  "pralhad pandhare": {
-    "studentName": "Pralhad Pandhare",
-    "token": "DEV_jotetf8_1791982334957",
-    "device": "WEB",
-    "sessionMode": "Unlimited",
-    "timestamp": 1792524830549,
-    "expiresAt": 1792611230549
-  },
   "ujwala masal": {
     "studentName": "Ujwala Masal",
     "token": "DEV_jotetf8_1791982334957",
@@ -14,5 +6,13 @@
     "sessionMode": "Unlimited",
     "timestamp": 1792425128103,
     "expiresAt": 1792511528103
+  },
+  "pralhad pandhare": {
+    "studentName": "Pralhad Pandhare",
+    "token": "DEV_1fsmyeu_1798377599545",
+    "device": "REMOTE",
+    "sessionMode": "Unlimited",
+    "timestamp": 1798381201945,
+    "expiresAt": 1798467601945
   }
 }

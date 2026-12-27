@@ -4,8 +4,6 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 import fs from 'fs';
-// @ts-ignore
-import { PDFParse } from 'pdf-parse';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -99,16 +97,23 @@ const GEMINI_MODELS = [
   'gemini-flash-latest'
 ];
 
-// Initialize GoogleGenAI client
-const apiKey = process.env.GEMINI_API_KEY || '';
-const ai = new GoogleGenAI({
-  apiKey: apiKey,
-  httpOptions: {
-    headers: {
-      'User-Agent': 'aistudio-build',
-    }
+// Lazy GoogleGenAI initializer (prevents cold-start errors when GEMINI_API_KEY is not set)
+let aiClient: GoogleGenAI | null = null;
+function getAiClient(): GoogleGenAI | null {
+  const key = process.env.GEMINI_API_KEY || '';
+  if (!key) return null;
+  if (!aiClient) {
+    aiClient = new GoogleGenAI({
+      apiKey: key,
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
+        }
+      }
+    });
   }
-});
+  return aiClient;
+}
 
 // API: Health check
 app.get('/api/health', (_req, res) => {
@@ -225,6 +230,9 @@ app.get('/api/document-search', async (req, res) => {
       }
 
       const arrayBuffer = await response.arrayBuffer();
+      // Lazy-load pdf-parse so serverless cold starts on non-search routes never touch native canvas/pdfjs
+      // @ts-ignore
+      const { PDFParse } = await import('pdf-parse');
       const parser = new PDFParse(new Uint8Array(arrayBuffer));
       const parsed = await parser.getText();
 
@@ -574,7 +582,8 @@ app.post('/api/chat', async (req, res) => {
       return;
     }
 
-    if (!apiKey) {
+    const ai = getAiClient();
+    if (!ai) {
       res.status(500).json({ error: 'GEMINI_API_KEY is not configured on the server.' });
       return;
     }

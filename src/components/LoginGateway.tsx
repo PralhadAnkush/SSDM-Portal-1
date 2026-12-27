@@ -97,8 +97,16 @@ export const LoginGateway: React.FC<LoginGatewayProps> = ({
         setErrorMessage(sData.message || 'Unable to log in. Please try again.');
         return;
       } else {
+        let serverMsg = '';
+        try {
+          const errData = await serverRes.json();
+          serverMsg = errData?.message || errData?.error || '';
+        } catch {}
         setIsSubmitting(false);
-        setErrorMessage('Server connection error. Please try again.');
+        setErrorMessage(
+          serverMsg ||
+            `Server connection error (HTTP ${serverRes.status}). Please try again.`
+        );
         return;
       }
     } catch {
